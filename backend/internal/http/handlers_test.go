@@ -134,7 +134,15 @@ func TestClientIP(t *testing.T) {
 }
 
 func TestSpaHandler(t *testing.T) {
-	dir := t.TempDir()
+	// The static directory sits next to a file the handler must not reach.
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "build")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(parent, "outside.txt"), []byte("outside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("index"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -152,6 +160,14 @@ func TestSpaHandler(t *testing.T) {
 		{name: "existing file is served", path: "/app.js", wantStatus: http.StatusOK, wantBody: "app"},
 		{name: "unknown path falls back to index", path: "/en/enroll", wantStatus: http.StatusOK, wantBody: "index"},
 		{name: "directory falls back to index", path: "/", wantStatus: http.StatusOK, wantBody: "index"},
+		{
+			// Without rooting the path, os.Stat saw the file outside the static
+			// directory and the request went on to the file server (404). Now it
+			// is treated as unknown, and http.ServeFile refuses a ".." path.
+			name:       "path outside the static directory is refused",
+			path:       "/../outside.txt",
+			wantStatus: http.StatusBadRequest,
+		},
 		{
 			// os.Stat fails with ENOTDIR here and returns a nil FileInfo, which
 			// used to panic on fi.IsDir().
