@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 )
@@ -34,7 +33,7 @@ func (h spaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Rooting the request path at "/" before cleaning resolves every ".." inside
 	// StaticPath. filepath.Join alone does not: it cleans the joined result, so
 	// "/../x" would leave the static directory.
-	file := filepath.Join(h.StaticPath, filepath.FromSlash(path.Clean("/"+r.URL.Path)))
+	file := filepath.Join(h.StaticPath, filepath.Clean("/"+r.URL.Path))
 
 	// check whether a file exists or is a directory at the given path
 	fi, err := os.Stat(file)
