@@ -1,4 +1,4 @@
-FROM node:24@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f08b076680d0e8e4240a AS frontend-build
+FROM node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21 AS frontend-build
 WORKDIR /app/frontend
 COPY frontend .
 
@@ -7,7 +7,7 @@ RUN npm run build
 
 # -----------------------------------------------------
 
-FROM golang:1.26.12@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f AS backend-build
+FROM golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS backend-build
 
 WORKDIR /app/backend
 COPY backend .
