@@ -3,7 +3,6 @@ package core
 import (
 	"strings"
 	"testing"
-	"unicode"
 
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +18,7 @@ func countDigits(s string) int {
 }
 
 func isAllowedChar(r rune) bool {
-	return (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
+	return strings.ContainsRune("ABCDEFGHJKMNPQRSTUVWXYZ23456789", r)
 }
 
 func TestGenerateToken_Properties(t *testing.T) {
@@ -40,10 +39,6 @@ func TestGenerateToken_Properties(t *testing.T) {
 			if !isAllowedChar(r) {
 				t.Fatalf("token contains invalid character %q in %q", string(r), token)
 			}
-			// Ensure uppercase only
-			if unicode.IsLetter(r) && !strings.ContainsRune("ABCDEFGHIJKLMNOPQRSTUVWXYZ", r) {
-				t.Fatalf("token contains non-uppercase letter %q in %q", string(r), token)
-			}
 		}
 
 		// Assert at least 2 digits
@@ -56,13 +51,13 @@ func TestGenerateToken_Properties(t *testing.T) {
 
 func TestGenerateToken_FillUsesFullCharset(t *testing.T) {
 	// Regression test for the fill-loop entropy bug: the non-digit fill
-	// positions must draw from the full A-Z charset, not just A-J.
+	// positions must draw from every allowed letter, not just the first ten.
 	// Previously the bound was len(digits) (10), so charset[0..9] == "ABCDEFGHIJ"
 	// and the 16 letters K-Z were unreachable.
 	//
-	// Across many generations every uppercase letter (including K-Z) should
+	// Across many generations every allowed letter (including K-Z) should
 	// appear. With ~2.5 fill positions per token and each letter having a
-	// ~1/36 chance per fill position, the expected count per letter over this
+	// ~1/31 chance per fill position, the expected count per letter over this
 	// many iterations is in the hundreds, so missing any letter is
 	// astronomically unlikely unless the charset is restricted again.
 	tg := NewRandomTokenGenerator()
@@ -91,10 +86,10 @@ func TestGenerateToken_FillUsesFullCharset(t *testing.T) {
 		t.Fatalf("no letters from K-Z appeared in %d tokens; fill loop is restricted to a sub-range of the charset", iterations)
 	}
 
-	// Stronger guard: every uppercase letter A-Z should be reachable.
-	for r := 'A'; r <= 'Z'; r++ {
+	// Stronger guard: every allowed letter should be reachable.
+	for _, r := range "ABCDEFGHJKMNPQRSTUVWXYZ" {
 		if _, ok := seenLetters[r]; !ok {
-			t.Fatalf("letter %q never appeared in %d tokens; charset is not fully reachable (seen %d of 26 letters)", string(r), iterations, len(seenLetters))
+			t.Fatalf("letter %q never appeared in %d tokens; charset is not fully reachable (seen %d of 23 letters)", string(r), iterations, len(seenLetters))
 		}
 	}
 }
