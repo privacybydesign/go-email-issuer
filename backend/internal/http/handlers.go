@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"backend/internal/config"
 	"backend/internal/core"
 	"backend/internal/issue"
 	"backend/internal/mail"
 	"backend/internal/validators"
+	"cmp"
 	"crypto/subtle"
 	"fmt"
 	"log"
@@ -300,6 +302,8 @@ func (a *API) handleSendEmail(w http.ResponseWriter, r *http.Request) {
 	type input struct {
 		Email    string `json:"email"`
 		Language string `json:"language"`
+		// AppLink is sent by app versions that can open the "Open Yivi" link.
+		AppLink bool `json:"app_link"`
 	}
 
 	var in input
@@ -356,7 +360,12 @@ func (a *API) handleSendEmail(w http.ResponseWriter, r *http.Request) {
 	baseURL := strings.TrimSuffix(a.cfg.App.BaseURL, "/")
 	verifyURL := fmt.Sprintf("%s/%s/enroll#token:%s", baseURL, in.Language, linkTok)
 
-	tmplStr, err := mail.RenderHTMLtemplate(mailTmpl.TemplateDir, verifyURL, tok)
+	appLinkURL := ""
+	if in.AppLink && r.URL.Path == embeddedSendPath {
+		appLinkURL = cmp.Or(a.cfg.App.AppLinkURL, config.DefaultAppLinkURL)
+	}
+
+	tmplStr, err := mail.RenderHTMLtemplate(mailTmpl.TemplateDir, verifyURL, appLinkURL, tok)
 
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "template_render_error")

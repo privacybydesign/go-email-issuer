@@ -15,6 +15,9 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// embeddedSendPath is the send route the Yivi app uses; the website uses /api/send.
+const embeddedSendPath = "/api/embedded/send"
+
 type API struct {
 	cfg            *config.Config
 	limiter        *core.TotalRateLimiter
@@ -56,7 +59,7 @@ func (a *API) Routes() *mux.Router {
 	r.HandleFunc("/api/done", a.handleVerifyDone).Methods("GET")
 	r.HandleFunc("/api/send", a.handleSendEmail).Methods("POST")
 
-	r.HandleFunc("/api/embedded/send", a.handleSendEmail).Methods("POST")
+	r.HandleFunc(embeddedSendPath, a.handleSendEmail).Methods("POST")
 	r.HandleFunc("/api/embedded/verify", a.handleVerifyEmail).Methods("POST")
 	r.HandleFunc("/api/embedded/verify-link", a.handleVerifyLink).Methods("POST")
 

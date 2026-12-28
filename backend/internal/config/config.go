@@ -39,6 +39,9 @@ type RedisSentinelConfig struct {
 	Namespace        string `json:"sentinel_namespace"`
 }
 
+// DefaultAppLinkURL is the universal link the Yivi app claims for e-mail codes.
+const DefaultAppLinkURL = "https://open.yivi.app/-/email"
+
 type AppConfig struct {
 	Addr           string         `json:"addr"`
 	BaseURL        string         `json:"base_url"`
@@ -47,6 +50,9 @@ type AppConfig struct {
 	TLSPrivKeyPath string         `json:"tls_priv_key_path,omitempty"`
 	TLSCertPath    string         `json:"tls_cert_path,omitempty"`
 	RateLimitCount map[string]int `json:"rate_limit_count"`
+	// AppLinkURL is where the "Open Yivi" button in the e-mail points to. When
+	// empty, DefaultAppLinkURL is used.
+	AppLinkURL string `json:"app_link_url,omitempty"`
 	// TrustedProxies lists the CIDR ranges (or bare IP addresses) of reverse
 	// proxies that are allowed to set client-IP headers such as
 	// X-Forwarded-For and CF-Connecting-IP. Proxy headers are only trusted

@@ -357,3 +357,49 @@ func (m *capturingMailer) SendEmail(e mail.Email) error {
 	m.last = &e
 	return nil
 }
+
+func TestSendEmailAppLink(t *testing.T) {
+	const stagingURL = "https://open.staging.yivi.app/-/email"
+
+	tests := []struct {
+		name       string
+		path       string
+		body       string
+		appLinkURL string
+		wantLink   string // empty: the e-mail with the website link
+	}{
+		{"embedded without the field", "/api/embedded/send", `{"email":"test@email.com","language":"en"}`, "", ""},
+		{"embedded with false", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":false}`, "", ""},
+		{"embedded with true", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, "", "https://open.yivi.app/-/email#code=" + testToken},
+		{"embedded with configured address", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, stagingURL, stagingURL + "#code=" + testToken},
+		{"website ignores the field", "/api/send", `{"email":"test@email.com","language":"en","app_link":true}`, "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := *testCfg
+			cfg.App.AppLinkURL = tt.appLinkURL
+			mailer := &capturingMailer{}
+			api := httpapi.NewAPI(&cfg, testLimiter, mailer, &core.StaticTokenGenerator{Token: testToken}, core.NewInMemoryTokenStorage())
+			srv := httptest.NewServer(api.Routes())
+			defer srv.Close()
+
+			resp, err := http.Post(srv.URL+tt.path, "application/json", bytes.NewBufferString(tt.body))
+			require.NoError(t, err)
+			require.NoError(t, resp.Body.Close())
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+
+			require.NotNil(t, mailer.last)
+			body := mailer.last.Body
+			require.Contains(t, body, "<strong>"+testToken+"</strong>")
+			require.NotContains(t, body, testemail)
+			if tt.wantLink == "" {
+				require.Contains(t, body, "/enroll#token:")
+				require.NotContains(t, body, "#code=")
+			} else {
+				require.Contains(t, body, `href="`+tt.wantLink+`"`)
+				require.NotContains(t, body, "/enroll#token:")
+			}
+		})
+	}
+}
