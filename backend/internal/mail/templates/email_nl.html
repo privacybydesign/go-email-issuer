@@ -133,34 +133,44 @@
                             <p>Beste Yivi-gebruiker,</p>
                             <p>
                                 Bedankt voor het gebruiken van Yivi, jouw privacyvriendelijke identity wallet!<br />
-                                Tik op de knop om je e-mailadres te bevestigen in de Yivi-app.
+                                {{- if .AppLink}}
+                                Tik op de knop om je e-mailadres te bevestigen in de Yivi-app, of voer de volgende code in de app in.
+                                {{- else}}
+                                Je kunt je e-mailadres verifiëren door de volgende code in te voeren.
+                                {{- end}}
                             </p>
                         </td>
                     </tr>
+                    {{- if .AppLink}}
                     <tr>
-                        <td class="body-text">
+                        <td class="code-container" style="padding: 0 24px 16px;">
                             <a class="button" href="{{.AppLink}}">Open Yivi</a>
-                            <p>
-                                Lees je dit op een computer? Dan toont de link de code die je in Yivi op je telefoon invult.
-                            </p>
                         </td>
                     </tr>
+                    {{- end}}
+                    <tr>
+                        <td class="code-container">
+                            <strong>{{.Token}}</strong>
+                        </td>
+                    </tr>
+                    {{- if not .AppLink}}
                     <tr>
                         <td>
                             <table width="100%">
                                 <tr>
                                     <td class="alt-link">
-                                        Of open deze link:<br />
+                                        Je kunt ook je e-mailadres met de onderstaande link verifiëren:<br />
                                     </td>
                                 </tr>
                                 <tr>
                                     <td style="padding: 0px 24px 0px 16px; font-size: 18px; text-align: left;">
-                                        <a href="{{.AppLink}}" style="color:blue;">{{.AppLink}}</a>
+                                        <a href="{{.Link}}" style="color:blue;">{{.Link}}</a>
                                     </td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
+                    {{- end}}
                     <tr>
                         <td class="body-text">
                             Heb jij dit niet aangevraagd?<br />

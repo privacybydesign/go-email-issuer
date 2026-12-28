@@ -1,51 +1,48 @@
 package mail
 
 import (
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
-// The e-mail holds one link, as the "Open Yivi" button and spelled out below
-// it. The code travels in its fragment, so it never reaches a server log: on a
-// phone with Yivi the app fills it in, elsewhere open.yivi.app shows it. The
-// code itself is not in the text, so there is only one thing to do with it.
-func TestRenderHTMLtemplateAppLink(t *testing.T) {
-	const (
-		code    = "A1B2C3"
-		webLink = "https://example.com/en/enroll#token:opaque"
-		appLink = "https://open.yivi.app/-/email#code=A1B2C3"
-	)
+const (
+	testCode    = "A1B2C3"
+	testWebLink = "https://example.com/en/enroll#token:opaque"
+)
 
-	for _, dir := range []string{"templates/email_en.html", "templates/email_nl.html"} {
-		t.Run(dir, func(t *testing.T) {
-			body, err := RenderHTMLtemplate(dir, webLink, code)
-			if err != nil {
-				t.Fatalf("render failed: %v", err)
-			}
+var templateFiles = []string{"templates/email_en.html", "templates/email_nl.html"}
 
-			if got := strings.Count(body, `href="`+appLink+`"`); got != 2 {
-				t.Errorf("expected the button and the spelled out link to %q, found %d links", appLink, got)
-			}
-			if !strings.Contains(body, ">"+appLink+"</a>") {
-				t.Errorf("expected the link %q spelled out in the e-mail", appLink)
-			}
-			if strings.Contains(body, "<strong>"+code+"</strong>") {
-				t.Errorf("expected no separate code %q in the e-mail", code)
-			}
-			if strings.Contains(body, webLink) {
-				t.Errorf("expected no web link %q in the e-mail", webLink)
-			}
+func TestRenderHTMLtemplateWithoutAppLink(t *testing.T) {
+	for _, file := range templateFiles {
+		t.Run(file, func(t *testing.T) {
+			body, err := RenderHTMLtemplate(file, testWebLink, "", testCode)
+			require.NoError(t, err)
+
+			require.Contains(t, body, "<strong>"+testCode+"</strong>")
+			require.Contains(t, body, `href="`+testWebLink+`"`)
+			require.NotContains(t, body, "Open Yivi")
+			require.NotContains(t, body, "#code=")
+		})
+	}
+}
+
+// App versions that cannot open the link rely on the code staying readable.
+func TestRenderHTMLtemplateWithAppLink(t *testing.T) {
+	for _, file := range templateFiles {
+		t.Run(file, func(t *testing.T) {
+			body, err := RenderHTMLtemplate(file, testWebLink, "https://open.yivi.app/-/email", testCode)
+			require.NoError(t, err)
+
+			require.Contains(t, body, `href="https://open.yivi.app/-/email#code=A1B2C3">Open Yivi</a>`)
+			require.Contains(t, body, "<strong>"+testCode+"</strong>")
+			require.NotContains(t, body, testWebLink)
 		})
 	}
 }
 
 func TestRenderHTMLtemplateAppLinkEscapesCode(t *testing.T) {
-	body, err := RenderHTMLtemplate("templates/email_en.html", "https://example.com", `a&b"c`)
-	if err != nil {
-		t.Fatalf("render failed: %v", err)
-	}
-
-	if !strings.Contains(body, `href="https://open.yivi.app/-/email#code=a%26b%22c"`) {
-		t.Errorf("expected the code to be escaped in the app link, got:\n%s", body)
-	}
+	body, err := RenderHTMLtemplate("templates/email_en.html", testWebLink, "https://open.yivi.app/-/email", `a&b"c`)
+	require.NoError(t, err)
+	require.Contains(t, body, `href="https://open.yivi.app/-/email#code=a%26b%22c"`)
 }
