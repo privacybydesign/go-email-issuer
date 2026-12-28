@@ -1,8 +1,13 @@
 package httpapi
 
 import (
+	"bytes"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"backend/internal/config"
@@ -123,6 +128,92 @@ func TestClientIP(t *testing.T) {
 			}
 			if got := a.clientIP(r); got != tc.want {
 				t.Errorf("clientIP() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSpaHandler(t *testing.T) {
+	// The static directory sits next to a file the handler must not reach.
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "build")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(parent, "outside.txt"), []byte("outside"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("index"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "app.js"), []byte("app"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h := spaHandler{StaticPath: dir, IndexPath: "index.html", FileServer: http.FileServer(http.Dir(dir))}
+
+	tests := []struct {
+		name       string
+		path       string
+		wantStatus int
+		wantBody   string
+	}{
+		{name: "existing file is served", path: "/app.js", wantStatus: http.StatusOK, wantBody: "app"},
+		{name: "unknown path falls back to index", path: "/en/enroll", wantStatus: http.StatusOK, wantBody: "index"},
+		{name: "directory falls back to index", path: "/", wantStatus: http.StatusOK, wantBody: "index"},
+		{
+			// Without rooting the path, os.Stat saw the file outside the static
+			// directory and the request went on to the file server (404). Now it
+			// is treated as unknown, and http.ServeFile refuses a ".." path.
+			name:       "path outside the static directory is refused",
+			path:       "/../outside.txt",
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			// os.Stat fails with ENOTDIR here and returns a nil FileInfo, which
+			// used to panic on fi.IsDir().
+			name:       "path under a file does not panic",
+			path:       "/app.js/x",
+			wantStatus: http.StatusInternalServerError,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if w.Code != tc.wantStatus {
+				t.Errorf("status = %d, want %d", w.Code, tc.wantStatus)
+			}
+			if tc.wantBody != "" && w.Body.String() != tc.wantBody {
+				t.Errorf("body = %q, want %q", w.Body.String(), tc.wantBody)
+			}
+		})
+	}
+}
+
+func TestNewAPILogsTrustedProxies(t *testing.T) {
+	tests := []struct {
+		name    string
+		trusted []string
+		want    string
+	}{
+		{name: "empty list warns", trusted: nil, want: "warning: no usable trusted_proxies"},
+		{name: "configured list is logged", trusted: []string{"100.64.0.0/15", "127.0.0.1"}, want: "Trusting proxy headers from 100.64.0.0/15, 127.0.0.1"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			prev := log.Writer()
+			log.SetOutput(&buf)
+			t.Cleanup(func() { log.SetOutput(prev) })
+
+			cfg := &config.Config{}
+			cfg.App.TrustedProxies = tc.trusted
+			NewAPI(cfg, nil, nil, nil, nil)
+
+			if !strings.Contains(buf.String(), tc.want) {
+				t.Errorf("log = %q, want it to contain %q", buf.String(), tc.want)
 			}
 		})
 	}
