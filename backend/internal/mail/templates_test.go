@@ -27,7 +27,7 @@ func TestRenderHTMLtemplateWithoutAppLink(t *testing.T) {
 	}
 }
 
-// App versions that cannot open the link rely on the code staying readable.
+// The code is only in the link: on a device without the app, open.yivi.app shows it.
 func TestRenderHTMLtemplateWithAppLink(t *testing.T) {
 	for _, file := range templateFiles {
 		t.Run(file, func(t *testing.T) {
@@ -35,7 +35,8 @@ func TestRenderHTMLtemplateWithAppLink(t *testing.T) {
 			require.NoError(t, err)
 
 			require.Contains(t, body, `href="https://open.yivi.app/-/email#code=A1B2C3">Open Yivi</a>`)
-			require.Contains(t, body, "<strong>"+testCode+"</strong>")
+			require.Contains(t, body, ">https://open.yivi.app/-/email#code=A1B2C3</a>")
+			require.NotContains(t, body, "<strong>"+testCode+"</strong>")
 			require.NotContains(t, body, testWebLink)
 		})
 	}
