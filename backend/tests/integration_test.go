@@ -391,12 +391,13 @@ func TestSendEmailAppLink(t *testing.T) {
 
 			require.NotNil(t, mailer.last)
 			body := mailer.last.Body
-			require.Contains(t, body, "<strong>"+testToken+"</strong>")
 			require.NotContains(t, body, testemail)
 			if tt.wantLink == "" {
+				require.Contains(t, body, "<strong>"+testToken+"</strong>")
 				require.Contains(t, body, "/enroll#token:")
 				require.NotContains(t, body, "#code=")
 			} else {
+				require.NotContains(t, body, "<strong>"+testToken+"</strong>")
 				require.Contains(t, body, `href="`+tt.wantLink+`"`)
 				require.NotContains(t, body, "/enroll#token:")
 			}
