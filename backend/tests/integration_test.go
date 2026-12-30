@@ -370,8 +370,8 @@ func TestSendEmailAppLink(t *testing.T) {
 	}{
 		{"embedded without the field", "/api/embedded/send", `{"email":"test@email.com","language":"en"}`, "", ""},
 		{"embedded with false", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":false}`, "", ""},
-		{"embedded with true", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, "", "https://open.yivi.app/-/email#code=" + testToken},
-		{"embedded with configured address", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, stagingURL, stagingURL + "#code=" + testToken},
+		{"embedded with true", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, "", "https://open.yivi.app/-/email#code=" + testToken + "&amp;credential=irma-demo.sidn-pbdf.email"},
+		{"embedded with configured address", "/api/embedded/send", `{"email":"test@email.com","language":"en","app_link":true}`, stagingURL, stagingURL + "#code=" + testToken + "&amp;credential=irma-demo.sidn-pbdf.email"},
 		{"website ignores the field", "/api/send", `{"email":"test@email.com","language":"en","app_link":true}`, "", ""},
 	}
 
