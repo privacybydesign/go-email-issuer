@@ -365,7 +365,7 @@ func (a *API) handleSendEmail(w http.ResponseWriter, r *http.Request) {
 		appLinkURL = cmp.Or(a.cfg.App.AppLinkURL, config.DefaultAppLinkURL)
 	}
 
-	tmplStr, err := mail.RenderHTMLtemplate(mailTmpl.TemplateDir, verifyURL, appLinkURL, tok)
+	tmplStr, err := mail.RenderHTMLtemplate(mailTmpl.TemplateDir, verifyURL, appLinkURL, a.cfg.JWT.Credential, tok)
 
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "template_render_error")

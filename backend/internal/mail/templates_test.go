@@ -9,6 +9,8 @@ import (
 const (
 	testCode    = "A1B2C3"
 	testWebLink = "https://example.com/en/enroll#token:opaque"
+
+	testCredential = "pbdf.sidn-pbdf.email"
 )
 
 var templateFiles = []string{"templates/email_en.html", "templates/email_nl.html"}
@@ -16,7 +18,7 @@ var templateFiles = []string{"templates/email_en.html", "templates/email_nl.html
 func TestRenderHTMLtemplateWithoutAppLink(t *testing.T) {
 	for _, file := range templateFiles {
 		t.Run(file, func(t *testing.T) {
-			body, err := RenderHTMLtemplate(file, testWebLink, "", testCode)
+			body, err := RenderHTMLtemplate(file, testWebLink, "", testCredential, testCode)
 			require.NoError(t, err)
 
 			require.Contains(t, body, "<strong>"+testCode+"</strong>")
@@ -31,11 +33,11 @@ func TestRenderHTMLtemplateWithoutAppLink(t *testing.T) {
 func TestRenderHTMLtemplateWithAppLink(t *testing.T) {
 	for _, file := range templateFiles {
 		t.Run(file, func(t *testing.T) {
-			body, err := RenderHTMLtemplate(file, testWebLink, "https://open.yivi.app/-/email", testCode)
+			body, err := RenderHTMLtemplate(file, testWebLink, "https://open.yivi.app/-/email", testCredential, testCode)
 			require.NoError(t, err)
 
-			require.Contains(t, body, `href="https://open.yivi.app/-/email#code=A1B2C3">Open Yivi</a>`)
-			require.Contains(t, body, ">https://open.yivi.app/-/email#code=A1B2C3</a>")
+			require.Contains(t, body, `href="https://open.yivi.app/-/email#code=A1B2C3&amp;credential=pbdf.sidn-pbdf.email">Open Yivi</a>`)
+			require.Contains(t, body, ">https://open.yivi.app/-/email#code=A1B2C3&amp;credential=pbdf.sidn-pbdf.email</a>")
 			require.NotContains(t, body, "<strong>"+testCode+"</strong>")
 			require.NotContains(t, body, testWebLink)
 		})
@@ -43,7 +45,7 @@ func TestRenderHTMLtemplateWithAppLink(t *testing.T) {
 }
 
 func TestRenderHTMLtemplateAppLinkEscapesCode(t *testing.T) {
-	body, err := RenderHTMLtemplate("templates/email_en.html", testWebLink, "https://open.yivi.app/-/email", `a&b"c`)
+	body, err := RenderHTMLtemplate("templates/email_en.html", testWebLink, "https://open.yivi.app/-/email", testCredential, `a&b"c`)
 	require.NoError(t, err)
-	require.Contains(t, body, `href="https://open.yivi.app/-/email#code=a%26b%22c"`)
+	require.Contains(t, body, `href="https://open.yivi.app/-/email#code=a%26b%22c&amp;credential=pbdf.sidn-pbdf.email"`)
 }
